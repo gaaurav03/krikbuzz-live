@@ -1,0 +1,34 @@
+# Render Blueprint: one web service (API + WebSocket + built React client on one origin).
+# Render → New → Blueprint → pick this repo, then fill in the "sync: false" secrets.
+# Use a paid instance for judging: free instances sleep when idle, which stops the simulator and drops sockets.
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI # MongoDB Atlas connection string
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@krikbuzz.live
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_RPM
+        value: "12"
+      - key: GEMINI_COMMENTARY_RPM
+        value: "4"
+      - key: SIM_BALL_INTERVAL_MS
+        value: "2500"

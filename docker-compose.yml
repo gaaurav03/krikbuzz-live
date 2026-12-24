@@ -1,0 +1,34 @@
+# Full stack: MongoDB + Redis + two app instances behind one Redis pub/sub channel (G1).
+#   docker compose up --build
+#   instance A → http://localhost:4000   instance B → http://localhost:4001
+# Only one instance runs the simulator at a time (MongoDB lease); fans on either instance get every ball.
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  app-a: &app
+    build: .
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/krikbuzz
+      REDIS_URL: redis://redis:6379
+      PORT: 4000
+    ports: ["4000:4000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  app-b:
+    <<: *app
+    ports: ["4001:4000"]
+
+volumes:
+  mongo-data:
