@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces: deep navy, layered */
+  --color-ink-950: #070b15;
+  --color-ink-900: #0a0f1c;
+  --color-ink-850: #0e1525;
+  --color-ink-800: #121a2d;
+  --color-ink-700: #1a2438;
+  --color-ink-600: #25324b;
+  --color-ink-500: #3a4864;
+
+  /* Text */
+  --color-fg: #e8edf6;
+  --color-fg-muted: #9aa6bd;
+  --color-fg-subtle: #6b7891;
+
+  /* Accent: restrained pitch green */
+  --color-pitch-300: #7ce8b5;
+  --color-pitch-400: #2fd38a;
+  --color-pitch-500: #1fb574;
+  --color-pitch-900: #0d2a20;
+
+  /* Event colours */
+  --color-live: #ef4444;
+  --color-four: #4f9cf9;
+  --color-six: #a78bfa;
+  --color-wicket: #f2545b;
+  --color-extra: #f5b74a;
+
+  --animate-ball-in: ball-in 320ms ease-out;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+  --animate-flash: flash 900ms ease-out;
+}
+
+@keyframes ball-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.55); }
+  80%, 100% { box-shadow: 0 0 0 7px rgb(239 68 68 / 0); }
+}
+@keyframes flash {
+  0% { background-color: rgb(47 211 138 / 0.18); }
+  100% { background-color: transparent; }
+}
+
+@layer base {
+  html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-ink-900 text-fg font-sans antialiased; min-height: 100dvh; }
+  :focus-visible { outline: 2px solid var(--color-pitch-400); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: rgb(47 211 138 / 0.3); }
+}
+
+@layer components {
+  .panel { @apply rounded-xl border border-ink-700 bg-ink-850; }
+  .panel-header { @apply flex items-center justify-between gap-3 border-b border-ink-700 px-4 py-3; }
+  .panel-title { @apply text-sm font-semibold tracking-wide text-fg uppercase; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
