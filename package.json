@@ -1,0 +1,28 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time cricket match centre with AI commentary, predictions, fan chat and Ask the Match.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "seed:admin": "npm run seed:admin -w server",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "loadtest": "node tests/load/ws-fanout.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "mongodb-memory-server": "^12.1.0",
+    "supertest": "^7.0.0",
+    "vitest": "^5.1.2"
+  }
+}
