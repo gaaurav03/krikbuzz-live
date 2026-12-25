@@ -52,8 +52,9 @@ The simulator starts with the server and keeps the `demo` match live forever (on
 The server must support long-lived WebSockets (Render, Railway, Fly.io; **not** Vercel/Netlify functions).
 With Render: push the repo to GitHub → Render → **New → Blueprint** → select the repo (`render.yaml`
 is included) → fill in `MONGODB_URI` (MongoDB Atlas, allow access from anywhere `0.0.0.0/0`),
-`ADMIN_PASSWORD` and `GEMINI_API_KEY`. Use a paid instance while judging: free instances sleep when
-idle, which pauses the simulator. Then check `https://<your-app>/api/health` and run
+`ADMIN_PASSWORD` and `GEMINI_API_KEY`. The blueprint uses Render's free plan, which sleeps when
+idle and pauses the simulator: keep it awake with an uptime pinger on `/api/health` every 5 minutes
+(the match resumes from the stored sequence after a wake-up). Then check `https://<your-app>/api/health` and run
 `npm run loadtest -- https://<your-app> 50 20`.
 
 ### Demo credentials

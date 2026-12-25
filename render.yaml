@@ -1,11 +1,12 @@
 # Render Blueprint: one web service (API + WebSocket + built React client on one origin).
 # Render → New → Blueprint → pick this repo, then fill in the "sync: false" secrets.
-# Use a paid instance for judging: free instances sleep when idle, which stops the simulator and drops sockets.
+# Free plan: the instance sleeps after a period with no traffic, which pauses the simulator.
+# Keep it awake with an uptime pinger (e.g. UptimeRobot) on /api/health every 5 minutes.
 services:
   - type: web
     name: krikbuzz-live
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
