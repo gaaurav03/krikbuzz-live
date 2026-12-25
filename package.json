@@ -12,8 +12,8 @@
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "seed:admin": "npm run seed:admin -w server",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "node tests/run-vitest.mjs run",
+    "test:watch": "node tests/run-vitest.mjs",
     "loadtest": "node tests/load/ws-fanout.mjs"
   },
   "engines": {
