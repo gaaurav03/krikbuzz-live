@@ -112,3 +112,22 @@ describe('ball simulator', () => {
     expect(seqs).toEqual([1, 2, 3, 4]);
   });
 });
+
+describe('simulator pause', () => {
+  it('resumes on its own after the maximum pause, so the demo match stays live', async () => {
+    const simulator = new MatchSimulator({ matchId: 'demo', intervalMs: 1000, useLease: false, maxPauseMs: 50 });
+    simulator.pause();
+    expect(simulator.status().paused).toBe(true);
+    expect(simulator.status().pausedUntil).toBeInstanceOf(Date);
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(simulator.status().paused).toBe(false);
+    expect(simulator.status().pausedUntil).toBeNull();
+  });
+
+  it('an explicit resume cancels the pending auto-resume', () => {
+    const simulator = new MatchSimulator({ matchId: 'demo', intervalMs: 1000, useLease: false, maxPauseMs: 50 });
+    simulator.pause();
+    simulator.resume();
+    expect(simulator.status().paused).toBe(false);
+  });
+});

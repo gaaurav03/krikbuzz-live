@@ -25,9 +25,11 @@ const LEASE_RENEW_MS = 5_000;
  * same innings and never reuse a seq. Only the lease holder writes balls.
  */
 export class MatchSimulator {
-  constructor({ matchId, intervalMs, rng = Math.random, hooks = {}, useLease = true }) {
+  constructor({ matchId, intervalMs, rng = Math.random, hooks = {}, useLease = true, maxPauseMs = 120_000 }) {
     this.matchId = matchId;
     this.intervalMs = intervalMs;
+    // The demo match must stay live: an admin pause resumes on its own after this long.
+    this.maxPauseMs = maxPauseMs;
     this.rng = rng;
     this.hooks = hooks;
     this.useLease = useLease;
@@ -251,6 +253,7 @@ export class MatchSimulator {
   async stop() {
     this.running = false;
     clearTimeout(this.tickTimer);
+    clearTimeout(this.autoResumeTimer);
     clearInterval(this.leaseTimer);
     await this.chain;
     if (this.useLease && this.isLeader) await releaseLease(this.leaseKey, this.owner).catch(() => {});
@@ -259,10 +262,16 @@ export class MatchSimulator {
 
   pause() {
     this.paused = true;
+    this.pausedUntil = new Date(Date.now() + this.maxPauseMs);
+    clearTimeout(this.autoResumeTimer);
+    this.autoResumeTimer = setTimeout(() => this.resume(), this.maxPauseMs);
+    this.autoResumeTimer.unref?.();
   }
 
   resume() {
     this.paused = false;
+    this.pausedUntil = null;
+    clearTimeout(this.autoResumeTimer);
   }
 
   status() {
@@ -270,6 +279,7 @@ export class MatchSimulator {
       matchId: this.matchId,
       running: this.running,
       paused: this.paused,
+      pausedUntil: this.pausedUntil ?? null,
       leader: this.isLeader,
       intervalMs: this.intervalMs,
       seq: this.seq ?? null,
