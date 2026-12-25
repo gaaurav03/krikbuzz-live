@@ -163,3 +163,20 @@ lease immediately.
    keeps it correct; batching writes via a queue keeps it fast.
 5. **Leaderboard aggregation** per over becomes expensive; move to an incrementally updated
    Redis sorted set.
+
+## 10. Trade-offs
+
+| Choice | Gained | Gave up |
+|---|---|---|
+| One deployable (Express serves API, `/ws` and the built client) | One URL, no CORS, simple deploy | Can't scale the static client separately (a CDN would fix that) |
+| Persist each ball before broadcasting it | A fan never sees a ball that replay can't return | A few ms of MongoDB write latency on the hot path |
+| Score snapshot stored on every ball | Any ball renders the scoreboard; replay is exact | Larger ball documents |
+| Native `ws` instead of Socket.IO | Exact contract (`/ws?matchId&since`), plain JSON, low overhead | Hand-written heartbeat, reconnect and Redis bridge |
+| Simulator leader lease in MongoDB | Exactly one writer with no extra infrastructure | Crash failover waits up to one lease TTL (15 s) |
+| AI off the hot path, deterministic fallbacks | Feed never waits on Gemini; works with no key or when rate-limited | Many commentary lines are templates on the free tier |
+| Ask: aggregations first, LLM only rephrases | Answers can't contain invented numbers | Only the question types the intent router knows |
+| In-process rate limits | No Redis needed for one instance | Limits are per instance when scaled out |
+| Free hosting tier (Render) | $0 | Instance sleeps when idle; needs a keep-alive ping |
+
+More detail and the reasoning behind each decision: [DECISIONS.md](DECISIONS.md).
+

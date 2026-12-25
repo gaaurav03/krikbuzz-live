@@ -21,6 +21,9 @@ first and last client per ball was at most 24 ms, with a ~140 ms network round t
 **Stack:** React 18 + Vite + Tailwind v4 + TanStack Query · Node 22 + Express + `ws` · MongoDB (Mongoose 9) ·
 Google Gemini (REST) · Zod · JWT + bcrypt · optional Redis pub/sub · Vitest + Supertest.
 
+**Docs:** [Architecture](docs/ARCHITECTURE.md) (diagram, data model, trade-offs) ·
+[API](docs/API.md) · [Design decisions](docs/DECISIONS.md) · [AI usage log](#ai-usage-log)
+
 ---
 
 ## Quick start
@@ -63,18 +66,23 @@ idle and pauses the simulator: keep it awake with an uptime pinger on `/api/heal
 (the match resumes from the stored sequence after a wake-up). Then check `https://<your-app>/api/health` and run
 `npm run loadtest -- https://<your-app> 50 20`.
 
-### Demo credentials
+### Test logins
 
-| Role | How |
-|---|---|
-| Admin | `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` (created or updated on boot; also `npm run seed:admin`). Default email `admin@krikbuzz.live`. |
-| Fan | Sign up in the app (any email, password ≥ 8 chars). Signup can never create an admin. |
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| Fan | `demo.fan@krikbuzz.live` | `DemoFan@2026` | Works on the live demo. Or sign up with any email (password ≥ 8 chars). |
+| Admin | `admin@krikbuzz.live` | shared with the submission, not in the repo | Locally: `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`, created or updated on boot (also `npm run seed:admin`). |
 
-Admins see simulator controls (bowl 1, bowl an over, pause/resume) above the scoreboard.
+Signup can never create an admin. Admins see simulator controls (bowl 1, bowl an over,
+pause/resume) above the scoreboard; a pause resumes on its own after 2 minutes so the demo match
+always stays live.
 
 ---
 
-## Requirements coverage
+## Feature status
+
+All mandatory (M1–M7) and good-to-have (G1, G2) requirements are implemented, tested and running
+on the live demo. Bonus features are working with the caveats in the last row.
 
 | Req | What was built | Where |
 |---|---|---|
@@ -88,7 +96,7 @@ Admins see simulator controls (bowl 1, bowl an over, pause/resume) above the sco
 | **M7** Product quality | Mobile-first UI, skeleton/empty/error states, ARIA tabs with arrow keys, live regions, skip link, labelled forms, reduced-motion support | `client/src` |
 | **G1** Scale-out | Redis pub/sub bridge; MongoDB lease ensures exactly one simulator writer; tested with 2 instances + failover | `websocket/redisBridge.js`, `services/simulator/simulatorLock.js` |
 | **G2** Innings summary | 3 highlights + headline from aggregated facts (Gemini or deterministic), stored and pushed | `services/ai/inningsSummaryService.js` |
-| Bonus | Wicket notifications (opt-in, via service worker), PWA with offline last-known scorecard, voice "Ask the Match" (Web Speech API) | `client/public/sw.js`, `utils/notifications.js`, `hooks/useSpeechInput.js` |
+| Bonus | Wicket notifications (opt-in, via service worker; shown while the browser is running, not server-sent Web Push), PWA with offline last-known scorecard, voice "Ask the Match" (Web Speech API, Chrome/Edge) | `client/public/sw.js`, `utils/notifications.js`, `hooks/useSpeechInput.js` |
 
 ---
 
@@ -200,6 +208,45 @@ krikbuzz-live/
   tests/            Vitest suites + load/ws-fanout.mjs
   docs/             ARCHITECTURE.md, API.md, DECISIONS.md
 ```
+
+## AI usage log
+
+### AI inside the product (Gemini)
+
+| Feature | Model input | Guardrails | Without AI |
+|---|---|---|---|
+| Ball commentary | One ball's JSON only | Async queue, never on the hot path; output may only contain numbers present in the ball | Template line from the same ball data |
+| Ask the Match | Facts from MongoDB aggregations for the detected intent | Intent router refuses unanswerable questions before any model call; every number in the answer must appear in the facts, otherwise the facts are returned verbatim | Deterministic sentence from the same facts |
+| Chat moderation | The message text | Word-list rules run first; AI failure follows an explicit policy (`MODERATION_ON_AI_FAILURE`) | Rules only, recorded on the message |
+| Innings summary (G2) | Aggregated innings facts | Same number guard as Ask | Deterministic headline + 3 highlights |
+
+Model: `gemini-3.5-flash-lite` (`GEMINI_MODEL`). The free tier allows about 15 requests a minute,
+so a shared budget gives chat moderation and Ask priority and lets commentary use what is left,
+backing off on HTTP 429. Gemini is called only from `server/src/services/ai/`.
+
+### AI used to build it
+
+The project was built with **Claude Code** (Anthropic) as a pair programmer. The developer wrote
+the specification (stack, folder structure, contract, priorities), made the product and hosting
+decisions, created the accounts (MongoDB Atlas, Render, Gemini), and reviewed and tested the
+result. Claude Code wrote most of the code, tests and docs, phase by phase, and ran the checks.
+
+How the output was verified rather than trusted:
+
+- Every phase ended with automated tests (87 now), plus checks against a running server.
+- The realtime requirement was measured, not assumed: 50 WebSocket clients locally and on the
+  live deployment, including a reconnect with `since`.
+- AI features were re-tested against the real Gemini API once a key was available.
+
+Problems the AI got wrong at first and that testing caught:
+
+- It configured a Gemini model that is retired for new API keys; switched after a live call failed.
+- Real-model testing showed targeted insults slipping past moderation; rules for insults aimed at a
+  person were added, while plain criticism ("that shot was garbage") stays allowed.
+- An intermittent test-startup failure was first blamed on Vitest's cache. The real cause was a
+  Windows drive-letter casing mismatch (`d:\` vs `D:\`); `npm test` now normalises it.
+- The first live load test reported negative latencies because the local clock was ~62 s off;
+  the load test now detects clock skew and reports clock-independent fan-out spread and RTT.
 
 ## Known limitations
 
