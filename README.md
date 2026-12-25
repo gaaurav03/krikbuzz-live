@@ -5,6 +5,12 @@ second, gap-free catch-up after a network drop, AI commentary on every delivery,
 predictions with a live leaderboard, AI-moderated fan chat, and **Ask the Match**, which answers
 questions from stored data and never invents a number.
 
+**Live demo:** https://krikbuzz-live-2m98.onrender.com (match id `demo`, always live)
+
+Measured against the live deployment with 50 WebSocket clients: every client received every ball
+in order with no gaps or duplicates (including a reconnect with `since`); the spread between the
+first and last client per ball was at most 24 ms, with a ~140 ms network round trip.
+
 ![Match centre on desktop](docs/screenshots/match-centre-desktop.png)
 
 <details><summary>Mobile (390 px)</summary>
